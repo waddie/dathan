@@ -131,35 +131,41 @@ fn main() -> Result<()> {
     // One document, each input highlighted as its own language: the backend
     // writes its container once, and the driver leaves no state between calls.
     for (file, source) in &inputs {
-        let lang = detect_language(&loader, &cli, *file, source).ok_or_else(|| match file {
-            Some(path) => anyhow!(
-                "could not determine language for {} (try --lang)",
-                path.display()
-            ),
-            None => anyhow!("could not determine language for stdin (try --lang)"),
-        })?;
-
-        highlight::highlight(&loader, lang, source, backend.as_mut())?;
+        match detect_language(&loader, &cli, *file, source)? {
+            Some(lang) => highlight::highlight(&loader, lang, source, backend.as_mut())?,
+            None => highlight::plain(source, backend.as_mut()),
+        }
     }
     let rendered = backend.finish();
 
     write_output(cli.output.as_deref(), &rendered)
 }
 
+/// Helix's name for a buffer with no detected language.
+const PLAIN_TEXT: &str = "text";
+
+/// Pick the language for one input. `None` means plain text: nothing was
+/// detected, or `--lang text` was given without a registry entry by that name.
+/// An unknown `--lang` is still an error.
 fn detect_language(
     loader: &Loader,
     cli: &Cli,
     file: Option<&Path>,
     source: &str,
-) -> Option<tree_house::Language> {
+) -> Result<Option<tree_house::Language>> {
     if let Some(name) = &cli.lang {
-        return loader.language_for_name(name);
+        return match loader.language_for_name(name) {
+            Some(lang) => Ok(Some(lang)),
+            None if name == PLAIN_TEXT => Ok(None),
+            None => Err(anyhow!("unknown language '{name}'")),
+        };
     }
-    file.and_then(|f| loader.language_for_filename(f))
+    Ok(file
+        .and_then(|f| loader.language_for_filename(f))
         .or_else(|| {
             let first_line = source.lines().next().unwrap_or_default();
             loader.language_for_shebang(first_line)
-        })
+        }))
 }
 
 /// Load the base `languages.toml` (`--languages` or `$DATHAN_LANGUAGES`, else

@@ -72,6 +72,13 @@ pub fn highlight(
     Ok(())
 }
 
+/// Pass `source` through unhighlighted, for input with no language.
+pub fn plain(source: &str, backend: &mut dyn Backend) {
+    if !source.is_empty() {
+        backend.text(source);
+    }
+}
+
 /// Reconcile the open spans with the desired stack: keep the common prefix,
 /// close the rest, then open the new tail.
 fn sync_spans(

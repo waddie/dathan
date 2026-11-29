@@ -48,7 +48,8 @@ dathan [OPTIONS] [FILE]...
 ```
 
 If `FILE` is omitted, source is read from `stdin`. With `stdin` there is no filename
-to detect from, so pass `--lang` (or rely on a `#!` shebang line).
+to detect from, so pass `--lang` (or rely on a `#!` shebang line). Input with
+no detectable language is passed through as plain text.
 
 Several files are concatenated in order into one output document, as `cat` does.
 Each is detected separately, so a mixed set is highlighted per file rather than
@@ -138,7 +139,9 @@ tree (as in a Helix source checkout), otherwise
 config, `~/.config/helix/languages.toml` is merged over it by language name.
 
 Language detection uses `file-types` globs, then the file extension, then a
-`#!` shebang line. Override with `--lang`.
+`#!` shebang line. Override with `--lang`. If nothing matches, the input is
+treated as `text`, as in Helix, and output without highlighting. `--lang text`
+does the same.
 
 ## Output
 

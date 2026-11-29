@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.0 (2026-11-29)
+
+### Changed
+
+- Input with no detectable language is output as plain text instead of
+  erroring, as Helix does. `--lang text` forces this
+
 ## v0.10.0 (2026-10-21)
 
 ### Added
